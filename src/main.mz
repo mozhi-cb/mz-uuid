@@ -1,0 +1,163 @@
+/* mz_uuid — RFC 4122 UUID v4 generation and helpers for Mozhi.
+ * All randomness comes exclusively from hash.random_bytes(16). Every
+ * public function validates its arguments first and never triggers a
+ * native abort. */
+
+import hash
+
+pub fn is_uuid(s) {
+    if typeof(s) != "string" {
+        return false
+    }
+    if len(s) != 36 {
+        return false
+    }
+    let hexc = "0123456789abcdef"
+    let i = 0
+    while i < 36 {
+        let c = slice(s, i, i + 1)
+        if i == 8 or i == 13 or i == 18 or i == 23 {
+            if c != "-" {
+                return false
+            }
+        } else {
+            if index(hexc, c) < 0 {
+                return false
+            }
+        }
+        i = i + 1
+    }
+    let ver = slice(s, 14, 15)
+    if ver != "1" and ver != "2" and ver != "3" and ver != "4" and ver != "5" {
+        return false
+    }
+    let vn = slice(s, 19, 20)
+    if vn != "8" and vn != "9" and vn != "a" and vn != "b" {
+        return false
+    }
+    return true
+}
+
+pub fn uuid_v4() {
+    let hexc = "0123456789abcdef"
+    let raw = hash.random_bytes(16)
+    let out = ""
+    let i = 0
+    while i < 16 {
+        let b = raw[i]
+        if i == 6 {
+            b = (b % 16) + 64
+        }
+        if i == 8 {
+            b = (b % 64) + 128
+        }
+        out = out + slice(hexc, b / 16, b / 16 + 1) + slice(hexc, b % 16, b % 16 + 1)
+        if i == 3 or i == 5 or i == 7 or i == 9 {
+            out = out + "-"
+        }
+        i = i + 1
+    }
+    return out
+}
+
+pub fn nil_uuid() {
+    return "00000000-0000-0000-0000-000000000000"
+}
+
+pub fn short_id(n) {
+    if typeof(n) != "int" {
+        return {ok: false, error: "short_id: n must be an integer, got " + typeof(n)}
+    }
+    if n < 1 {
+        return {ok: false, error: "short_id: n must be at least 1 (got " + string(n) + ")"}
+    }
+    if n > 1024 {
+        return {ok: false, error: "short_id: n must be at most 1024 (got " + string(n) + ")"}
+    }
+    let alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    let raw = hash.random_bytes(n)
+    let out = ""
+    let i = 0
+    while i < len(raw) {
+        let idx = raw[i] % 64
+        out = out + slice(alpha, idx, idx + 1)
+        i = i + 1
+    }
+    return out
+}
+
+pub fn batch_uuids(n) {
+    if typeof(n) != "int" {
+        return {ok: false, error: "batch_uuids: n must be an integer, got " + typeof(n)}
+    }
+    if n < 1 {
+        return {ok: false, error: "batch_uuids: n must be at least 1 (got " + string(n) + ")"}
+    }
+    if n > 1000 {
+        return {ok: false, error: "batch_uuids: n must be at most 1000 (got " + string(n) + ")"}
+    }
+    let hexc = "0123456789abcdef"
+    let out = []
+    let made = 0
+    while made < n {
+        let raw = hash.random_bytes(16)
+        let id = ""
+        let i = 0
+        while i < 16 {
+            let b = raw[i]
+            if i == 6 {
+                b = (b % 16) + 64
+            }
+            if i == 8 {
+                b = (b % 64) + 128
+            }
+            id = id + slice(hexc, b / 16, b / 16 + 1) + slice(hexc, b % 16, b % 16 + 1)
+            if i == 3 or i == 5 or i == 7 or i == 9 {
+                id = id + "-"
+            }
+            i = i + 1
+        }
+        out.push(id)
+        made = made + 1
+    }
+    return out
+}
+
+pub fn uuid_to_urn(s) {
+    if typeof(s) != "string" {
+        return {ok: false, error: "uuid_to_urn: expected a string, got " + typeof(s)}
+    }
+    let valid = true
+    if len(s) != 36 {
+        valid = false
+    }
+    let hexc = "0123456789abcdef"
+    if valid {
+        let i = 0
+        while i < 36 {
+            let c = slice(s, i, i + 1)
+            if i == 8 or i == 13 or i == 18 or i == 23 {
+                if c != "-" {
+                    valid = false
+                }
+            } else {
+                if index(hexc, c) < 0 {
+                    valid = false
+                }
+            }
+            i = i + 1
+        }
+        let ver = slice(s, 14, 15)
+        if ver != "1" and ver != "2" and ver != "3" and ver != "4" and ver != "5" {
+            valid = false
+        }
+        let vn = slice(s, 19, 20)
+        if vn != "8" and vn != "9" and vn != "a" and vn != "b" {
+            valid = false
+        }
+    }
+    if valid == false {
+        return {ok: false, error: "uuid_to_urn: input is not a valid RFC 4122 UUID string"}
+    }
+    return {ok: true, value: "urn:uuid:" + s}
+}

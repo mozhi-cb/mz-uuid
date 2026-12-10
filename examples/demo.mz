@@ -1,0 +1,20 @@
+/* mz_uuid demo — generate and inspect UUID v4 values (printed, never asserted). */
+import mz_uuid
+
+echo("uuid_v4:    " + mz_uuid.uuid_v4())
+echo("uuid_v4:    " + mz_uuid.uuid_v4())
+echo("nil_uuid:   " + mz_uuid.nil_uuid())
+echo("short_id:   " + mz_uuid.short_id(12))
+echo("short_id:   " + mz_uuid.short_id(24))
+echo("batch_uuids:")
+let batch = mz_uuid.batch_uuids(3)
+let i = 0
+while i < len(batch) {
+    echo("  [" + string(i) + "] " + batch[i])
+    i = i + 1
+}
+let urn = mz_uuid.uuid_to_urn(batch[0])
+echo("uuid_to_urn: " + urn.value)
+
+let bad = mz_uuid.short_id(0)
+echo("invalid input handled: " + string(bad.ok) + " / " + bad.error)

@@ -1,0 +1,10 @@
+[package]
+name = "mz_uuid"
+version = "1.0.0"
+description = "RFC 4122 UUID v4 generation and helpers for Mozhi"
+authors = ["mozhi-cb"]
+license = "MIT"
+main = "src/main.mz"
+type = "library"
+
+[dependencies]
